@@ -9,7 +9,7 @@ Tracks implementation progress against `universal_remote_spec.md`. Update this f
 - Record open decisions by linking to spec §14; do not invent answers here.
 
 ## Current verified baseline
-- [x] End-to-end Yamaha RX-V867 Volume Up: Web UI -> `/api/commands` -> `command_manager_execute` -> `ir_transmitter_send_volume_up()` -> physical receiver responds (verified on hardware, pre-Phase-1 refactor). Phase 1 refactor preserves this path in code/build by routing through `CommandRequest` + Command Manager + `IrCommandSink`; **hardware re-verification after refactor is still required**.
+- [x] End-to-end Yamaha RX-V867 Volume Up: Web UI -> `/api/commands` -> `command_manager_execute` -> `IrCommandSink` -> `ir_transmitter_send_volume_up()` -> physical receiver responds (verified on hardware, including after Phase 1 refactor).
 
 ## Phase 0 — Foundation (completed)
 - [x] ESP-IDF 6.1.1 project builds (`idf.py build`).
@@ -30,7 +30,7 @@ Acceptance: Web UI Volume Up still controls Yamaha; Command Manager has no IR pr
 - [x] Implement `IrSink` (`IrCommandSink`).
 - [x] Move Yamaha Volume Up dispatch behind `IrSink`.
 - [x] Remove direct `ir_transmitter` dependency from Command Manager.
-- [ ] Preserve/verify web UI Volume Up path after refactor (build passes; hardware verification still required).
+- [x] Preserve/verify web UI Volume Up path after refactor (build passes; verified on hardware).
 - [x] Align web API response semantics with spec §9 (accepted/dispatched/transmitted; IR success reports `transmitted`, not device-confirmed).
 
 ## Phase 2 — IR profiles and additional commands (spec §12)
