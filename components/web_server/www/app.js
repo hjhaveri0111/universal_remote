@@ -102,11 +102,11 @@ async function runCommand(deviceId, command, deviceName) {
     setStatus(`Sending ${command} to ${deviceName}...`);
 
     try {
-        await sendCommand(deviceId, command);
+        const response = await sendCommand(deviceId, command);
+        const status = response.status || "accepted";
 
         setStatus(
-            `${command} accepted for ${deviceName}. ` +
-            "The ESP32 logged the command; the device has not been controlled yet.",
+            `${command} ${status} for ${deviceName}.`,
             "success"
         );
     } catch (error) {
@@ -245,8 +245,7 @@ async function runActivity(commands, activityName) {
         }
 
         setStatus(
-            `${activityName}: ${acceptedCount} command(s) accepted and logged. ` +
-            "No physical device actions have occurred yet.",
+            `${activityName}: ${acceptedCount} command(s) accepted.`,
             "success"
         );
     } catch (error) {

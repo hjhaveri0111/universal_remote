@@ -9,7 +9,7 @@ Tracks implementation progress against `universal_remote_spec.md`. Update this f
 - Record open decisions by linking to spec §14; do not invent answers here.
 
 ## Current verified baseline
-- [x] End-to-end Yamaha RX-V867 Volume Up: Web UI -> `/api/commands` -> `command_manager_execute` -> `ir_transmitter_send_volume_up()` -> physical receiver responds (verified on hardware). **Architectural debt:** Command Manager calls IR transmitter directly (Phase 1 refactor target).
+- [x] End-to-end Yamaha RX-V867 Volume Up: Web UI -> `/api/commands` -> `command_manager_execute` -> `ir_transmitter_send_volume_up()` -> physical receiver responds (verified on hardware, pre-Phase-1 refactor). Phase 1 refactor preserves this path in code/build by routing through `CommandRequest` + Command Manager + `IrCommandSink`; **hardware re-verification after refactor is still required**.
 
 ## Phase 0 — Foundation (completed)
 - [x] ESP-IDF 6.1.1 project builds (`idf.py build`).
@@ -23,15 +23,15 @@ Tracks implementation progress against `universal_remote_spec.md`. Update this f
 
 ## Phase 1 — Command abstraction and IR sink (spec §12)
 Acceptance: Web UI Volume Up still controls Yamaha; Command Manager has no IR protocol/hardware details; sink selection abstracted.
-- [ ] Inspect current interfaces/dependencies (do before refactor).
-- [ ] Introduce `CommandSource` + `CommandRequest` (typed request model).
-- [ ] Introduce `ICommandSink` interface.
-- [ ] Implement minimal sink registry/resolver (device/transport config driven as appropriate).
-- [ ] Implement `IrSink`.
-- [ ] Move Yamaha Volume Up dispatch behind `IrSink`.
-- [ ] Remove direct `ir_transmitter` dependency from Command Manager.
-- [ ] Preserve/verify web UI Volume Up path after refactor (hardware verification required).
-- [ ] Align web API response semantics with spec §9 (accepted/dispatched/transmitted; don't claim device-confirmed for IR).
+- [x] Inspect current interfaces/dependencies (do before refactor).
+- [x] Introduce `CommandSource` + `CommandRequest` (typed request model).
+- [x] Introduce `ICommandSink` interface.
+- [x] Implement minimal sink registry/resolver (device/transport config driven as appropriate).
+- [x] Implement `IrSink` (`IrCommandSink`).
+- [x] Move Yamaha Volume Up dispatch behind `IrSink`.
+- [x] Remove direct `ir_transmitter` dependency from Command Manager.
+- [ ] Preserve/verify web UI Volume Up path after refactor (build passes; hardware verification still required).
+- [x] Align web API response semantics with spec §9 (accepted/dispatched/transmitted; IR success reports `transmitted`, not device-confirmed).
 
 ## Phase 2 — IR profiles and additional commands (spec §12)
 Acceptance: Volume Up/Down/Power Toggle work through same IR sink + protocol path; device codes outside driver/Command Manager.

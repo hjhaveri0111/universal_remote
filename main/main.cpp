@@ -1,13 +1,13 @@
 #include "wifi_manager.h"
 #include "web_server.h"
-#include "ir_receiver.h"
 #include "ir_transmitter.h"
+#include "ir_command_sink.h"
+#include "command_manager.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_err.h"
 #include "esp_log.h"
-
 
 namespace
 {
@@ -33,6 +33,7 @@ extern "C" void app_main(void)
 {
     // ESP_ERROR_CHECK(ir_receiver_init());
     ESP_ERROR_CHECK(ir_transmitter_init());
+    ESP_ERROR_CHECK(ir_command_sink_init());
     ESP_ERROR_CHECK(wifi_manager_init());
     ESP_ERROR_CHECK(
         esp_event_handler_register(
@@ -48,5 +49,11 @@ extern "C" void app_main(void)
     // Temporary hardware test.
     vTaskDelay(pdMS_TO_TICKS(2000));
 
-    ESP_ERROR_CHECK(ir_transmitter_send_volume_up());
+    CommandRequest request = {
+        .source = CommandSource::Activity,
+        .device = DeviceId::Receiver,
+        .command = DeviceCommand::VolumeUp
+    };
+    CommandResultStatus status = CommandResultStatus::Dispatched;
+    ESP_ERROR_CHECK(command_manager_execute(request, &status));
 }
