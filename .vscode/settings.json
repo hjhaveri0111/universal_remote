@@ -1,0 +1,9 @@
+{
+    "idf.pythonInstallPath": "/opt/homebrew/bin/python3",
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json",
+    "C_Cpp.default.systemIncludePath": [
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include"
+    ],
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+}
