@@ -6,6 +6,7 @@ Context for coding agents working in this repository. Keep this file and all fil
 - `universal_remote_spec.md` — engineering spec and architecture rules (read first for non-trivial work).
 - `docs/PROJECT_CONTEXT.md` — current codebase map, runtime flow, and implemented-vs-planned boundaries.
 - `docs/HARDWARE_CONTEXT.md` — hardware, pins, known device codes, and local dev commands.
+- `docs/BEST_PRACTICES.md` — researched best practices for ESP32 universal-remote features (IR TX/RX/learning, ESP-NOW, architecture/testing). Follow this for implementation choices unless there is a documented project-specific reason to deviate.
 - `docs/TRACKER.md` — implementation progress tracker; update status when work lands.
 
 ## Project
