@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 
 #include "esp_http_server.h"
 #include "esp_log.h"
@@ -131,6 +132,17 @@ namespace
         return result;
     }
 
+    const char* command_result_status_name(CommandResultStatus status)
+    {
+        switch (status)
+        {
+            case CommandResultStatus::Dispatched: return "dispatched";
+            case CommandResultStatus::Transmitted: return "transmitted";
+        }
+
+        return "unknown";
+    }
+
     esp_err_t command_handler(httpd_req_t* request)
     {
         if (request->content_len == 0)
@@ -221,7 +233,8 @@ namespace
         }
 
         if (device_id_value < 0 ||
-            device_id_value > static_cast<int>(DeviceId::SetTopBox))
+            device_id_value > static_cast<int>(DeviceId::SetTopBox) ||
+            device_manager_get_device(static_cast<DeviceId>(device_id_value)) == nullptr)
         {
             cJSON_Delete(json);
             return send_json(
@@ -231,9 +244,15 @@ namespace
             );
         }
 
-        const DeviceId device = static_cast<DeviceId>(device_id_value);
+        CommandRequest command_request = {
+            .source = CommandSource::WebServer,
+            .device = static_cast<DeviceId>(device_id_value),
+            .command = command
+        };
+
+        CommandResultStatus result_status = CommandResultStatus::Dispatched;
         const esp_err_t execute_result =
-            command_manager_execute(device, command);
+            command_manager_execute(command_request, &result_status);
 
         cJSON_Delete(json);
 
@@ -255,6 +274,15 @@ namespace
             );
         }
 
+        if (execute_result == ESP_ERR_INVALID_STATE)
+        {
+            return send_json(
+                request,
+                "501 Not Implemented",
+                "{\"error\":\"Command is supported but not implemented for this device\"}"
+            );
+        }
+
         if (execute_result != ESP_OK)
         {
             return send_json(
@@ -264,11 +292,15 @@ namespace
             );
         }
 
-        return send_json(
-            request,
-            "202 Accepted",
-            "{\"accepted\":true,\"transport\":\"not_implemented\"}"
+        char response_body[96];
+        std::snprintf(
+            response_body,
+            sizeof(response_body),
+            "{\"accepted\":true,\"status\":\"%s\"}",
+            command_result_status_name(result_status)
         );
+
+        return send_json(request, "202 Accepted", response_body);
     }
 
     esp_err_t register_routes(httpd_handle_t handle)

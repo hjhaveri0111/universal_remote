@@ -5,6 +5,7 @@ idf_component_register(
         esp_http_server
         device_manager
         command_manager
+        command_dispatch
         cjson
     EMBED_FILES
         "www/index.html"

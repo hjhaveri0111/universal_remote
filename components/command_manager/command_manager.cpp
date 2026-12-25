@@ -3,44 +3,10 @@
 #include <cstring>
 
 #include "esp_log.h"
-#include "ir_transmitter.h"
 
 namespace
 {
     constexpr char TAG[] = "command_manager";
-
-    const char* command_name(DeviceCommand command)
-    {
-        switch (command)
-        {
-            case DeviceCommand::PowerOn:       return "power_on";
-            case DeviceCommand::PowerOff:      return "power_off";
-            case DeviceCommand::VolumeUp:      return "volume_up";
-            case DeviceCommand::VolumeDown:    return "volume_down";
-            case DeviceCommand::Mute:          return "mute";
-            case DeviceCommand::ChannelUp:     return "channel_up";
-            case DeviceCommand::ChannelDown:   return "channel_down";
-            case DeviceCommand::NavigateUp:    return "navigate_up";
-            case DeviceCommand::NavigateDown:  return "navigate_down";
-            case DeviceCommand::NavigateLeft:  return "navigate_left";
-            case DeviceCommand::NavigateRight: return "navigate_right";
-            case DeviceCommand::Select:        return "select";
-            case DeviceCommand::Back:          return "back";
-        }
-
-        return "unknown";
-    }
-}
-
-esp_err_t command_manager_parse(
-    const char* name,
-    DeviceCommand* command
-)
-{
-    if (name == nullptr || command == nullptr)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
 
     struct CommandName
     {
@@ -48,7 +14,7 @@ esp_err_t command_manager_parse(
         DeviceCommand command;
     };
 
-    static constexpr CommandName commands[] = {
+    constexpr CommandName COMMANDS[] = {
         {"power_on", DeviceCommand::PowerOn},
         {"power_off", DeviceCommand::PowerOff},
         {"volume_up", DeviceCommand::VolumeUp},
@@ -64,7 +30,40 @@ esp_err_t command_manager_parse(
         {"back", DeviceCommand::Back}
     };
 
-    for (const CommandName& entry : commands)
+    const char* command_name(DeviceCommand command)
+    {
+        for (const CommandName& entry : COMMANDS)
+        {
+            if (entry.command == command)
+            {
+                return entry.name;
+            }
+        }
+
+        return "unknown";
+    }
+
+    const char* command_source_name(CommandSource source)
+    {
+        switch (source)
+        {
+            case CommandSource::WebServer: return "web_server";
+            case CommandSource::PhysicalButton: return "physical_button";
+            case CommandSource::Activity: return "activity";
+        }
+
+        return "unknown";
+    }
+}
+
+esp_err_t command_manager_parse(const char* name, DeviceCommand* command)
+{
+    if (name == nullptr || command == nullptr)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    for (const CommandName& entry : COMMANDS)
     {
         if (std::strcmp(name, entry.name) == 0)
         {
@@ -76,10 +75,7 @@ esp_err_t command_manager_parse(
     return ESP_ERR_NOT_SUPPORTED;
 }
 
-bool command_manager_is_supported(
-    DeviceId device,
-    DeviceCommand command
-)
+bool command_manager_is_supported(DeviceId device, DeviceCommand command)
 {
     switch (device)
     {
@@ -94,7 +90,6 @@ bool command_manager_is_supported(
                 case DeviceCommand::ChannelUp:
                 case DeviceCommand::ChannelDown:
                     return true;
-
                 default:
                     return false;
             }
@@ -108,7 +103,6 @@ bool command_manager_is_supported(
                 case DeviceCommand::VolumeDown:
                 case DeviceCommand::Mute:
                     return true;
-
                 default:
                     return false;
             }
@@ -127,7 +121,6 @@ bool command_manager_is_supported(
                 case DeviceCommand::Select:
                 case DeviceCommand::Back:
                     return true;
-
                 default:
                     return false;
             }
@@ -137,43 +130,46 @@ bool command_manager_is_supported(
 }
 
 esp_err_t command_manager_execute(
-    DeviceId device,
-    DeviceCommand command
+    const CommandRequest& request,
+    CommandResultStatus* status
 )
 {
-    const DeviceModel* model = device_manager_get_device(device);
+    if (status == nullptr)
+    {
+        return ESP_ERR_INVALID_ARG;
+    }
 
+    const DeviceModel* model = device_manager_get_device(request.device);
     if (model == nullptr)
     {
         return ESP_ERR_NOT_FOUND;
     }
 
-    if (!command_manager_is_supported(device, command))
+    if (!command_manager_is_supported(request.device, request.command))
     {
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    ESP_LOGI(
-        TAG,
-        "Executing command '%s' for device '%s'",
-        command_name(command),
-        model->name.c_str()
-    );
-
-    // First implemented hardware route.
-    if (device == DeviceId::Receiver &&
-        command == DeviceCommand::VolumeUp)
+    ICommandSink* sink = command_sink_resolve(request.device);
+    if (sink == nullptr)
     {
-        return ir_transmitter_send_volume_up();
+        ESP_LOGW(TAG, "No sink registered for device '%s'", model->name.c_str());
+        return ESP_ERR_INVALID_STATE;
     }
 
-    // Other commands have not been connected to a transport yet.
-    ESP_LOGW(
+    ESP_LOGI(
         TAG,
-        "No transport implementation for '%s' on device '%s'",
-        command_name(command),
-        model->name.c_str()
+        "Dispatching command '%s' for device '%s' from source '%s'",
+        command_name(request.command),
+        model->name.c_str(),
+        command_source_name(request.source)
     );
 
-    return ESP_ERR_NOT_SUPPORTED;
+    const esp_err_t err = sink->execute(request, status);
+    if (err == ESP_ERR_NOT_SUPPORTED)
+    {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    return err;
 }
