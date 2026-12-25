@@ -1,6 +1,5 @@
 #include "ir_transmitter.h"
 
-#include "driver/rmt_tx.h"
 #include "driver/rmt_encoder.h"
 
 #include "esp_check.h"
@@ -29,38 +28,38 @@ namespace
 
     rmt_channel_handle_t tx_channel = nullptr;
     rmt_encoder_handle_t copy_encoder = nullptr;
+}
 
-    // Build one complete NEC frame.
-    void build_nec_frame(
-        uint32_t code,
-        rmt_symbol_word_t* symbols
-    )
+// Build one complete NEC frame.
+void ir_transmitter_build_nec_frame(
+    uint32_t code,
+    rmt_symbol_word_t* symbols
+)
+{
+    // Leader pulse.
+    symbols[0].level0 = 1;
+    symbols[0].duration0 = LEADER_MARK_US;
+    symbols[0].level1 = 0;
+    symbols[0].duration1 = LEADER_SPACE_US;
+
+    // 32 data bits, transmitted least-significant bit first.
+    for (size_t bit = 0; bit < 32; ++bit)
     {
-        // Leader pulse.
-        symbols[0].level0 = 1;
-        symbols[0].duration0 = LEADER_MARK_US;
-        symbols[0].level1 = 0;
-        symbols[0].duration1 = LEADER_SPACE_US;
+        const bool is_one = (code & (1UL << bit)) != 0;
 
-        // 32 data bits, transmitted least-significant bit first.
-        for (size_t bit = 0; bit < 32; ++bit)
-        {
-            const bool is_one = (code & (1UL << bit)) != 0;
+        symbols[bit + 1].level0 = 1;
+        symbols[bit + 1].duration0 = BIT_MARK_US;
 
-            symbols[bit + 1].level0 = 1;
-            symbols[bit + 1].duration0 = BIT_MARK_US;
-
-            symbols[bit + 1].level1 = 0;
-            symbols[bit + 1].duration1 =
-                is_one ? ONE_SPACE_US : ZERO_SPACE_US;
-        }
-
-        // Final mark.
-        symbols[33].level0 = 1;
-        symbols[33].duration0 = BIT_MARK_US;
-        symbols[33].level1 = 0;
-        symbols[33].duration1 = 0;
+        symbols[bit + 1].level1 = 0;
+        symbols[bit + 1].duration1 =
+            is_one ? ONE_SPACE_US : ZERO_SPACE_US;
     }
+
+    // Final mark.
+    symbols[33].level0 = 1;
+    symbols[33].duration0 = BIT_MARK_US;
+    symbols[33].level1 = 0;
+    symbols[33].duration1 = 0;
 }
 
 esp_err_t ir_transmitter_init()
@@ -130,7 +129,7 @@ esp_err_t ir_transmitter_init()
     return ESP_OK;
 }
 
-esp_err_t ir_transmitter_send_volume_up()
+esp_err_t ir_transmitter_send_nec(uint32_t code)
 {
     if (tx_channel == nullptr || copy_encoder == nullptr)
     {
@@ -139,8 +138,8 @@ esp_err_t ir_transmitter_send_volume_up()
 
     rmt_symbol_word_t symbols[NEC_SYMBOL_COUNT] = {};
 
-    build_nec_frame(
-        VOLUME_UP_CODE,
+    ir_transmitter_build_nec_frame(
+        code,
         symbols
     );
 
@@ -150,8 +149,8 @@ esp_err_t ir_transmitter_send_volume_up()
 
     ESP_LOGI(
         TAG,
-        "Sending Yamaha Volume Up: 0x%08lX",
-        static_cast<unsigned long>(VOLUME_UP_CODE)
+        "Sending NEC code: 0x%08lX",
+        static_cast<unsigned long>(code)
     );
 
     ESP_RETURN_ON_ERROR(
@@ -179,4 +178,10 @@ esp_err_t ir_transmitter_send_volume_up()
     ESP_LOGI(TAG, "IR transmission completed");
 
     return ESP_OK;
+}
+
+esp_err_t ir_transmitter_send_volume_up()
+{
+    // Preserve the verified Yamaha RX-V867 Volume Up path.
+    return ir_transmitter_send_nec(VOLUME_UP_CODE);
 }
