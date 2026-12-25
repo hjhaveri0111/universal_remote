@@ -35,7 +35,7 @@ Acceptance: Web UI Volume Up still controls Yamaha; Command Manager has no IR pr
 
 ## Phase 2 — IR profiles and additional commands (spec §12)
 Acceptance: Volume Up/Down/Power Toggle work through same IR sink + protocol path; device codes outside driver/Command Manager.
-- [ ] Extract reusable NEC encoder from hardware driver.
+- [~] Extract reusable NEC encoder from hardware driver. (Generic `ir_transmitter_send_nec()` + pure/testable `ir_transmitter_build_nec_frame()` added; Yamaha Volume Up wrapper preserved. Full encoder/profile extraction still pending.)
 - [ ] Create Yamaha RX-V867 device profile/mapping.
 - [ ] Add `PowerToggle` to command model (distinct from PowerOn/Off); parse/name/UI support as needed.
 - [ ] Wire Yamaha Volume Down (`0xC8370D7A`) through app pipeline.

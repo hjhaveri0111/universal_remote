@@ -15,7 +15,7 @@ Current implementation snapshot. Update this file when components, interfaces, r
 - `components/command_dispatch/` — shared command contract: `CommandSource`, `DeviceCommand`, `CommandRequest`, `CommandResultStatus`, `ICommandSink`, and minimal device->sink registry/resolver. No protocol/hardware details.
 - `components/command_manager/` — parses command names, checks per-device support matrix, resolves sink via registry, dispatches request. No IR/Bluetooth/Wi-Fi protocol or hardware details.
 - `components/ir_command_sink/` — `IrCommandSink` implements `ICommandSink`; registers for `Receiver`; maps `Receiver + VolumeUp` to `ir_transmitter_send_volume_up()` and reports `transmitted` on success.
-- `components/ir_transmitter/` — ESP-IDF RMT TX on GPIO21, 38kHz carrier, builds NEC frame and sends hardcoded Yamaha Volume Up code (`0xE51A857A`); waits for TX completion (`rmt_tx_wait_all_done`, 1000ms timeout).
+- `components/ir_transmitter/` — ESP-IDF RMT TX on GPIO21, 38kHz carrier. Exposes generic `ir_transmitter_send_nec(uint32_t)` plus pure `ir_transmitter_build_nec_frame()` for NEC frame construction; `ir_transmitter_send_volume_up()` is a thin wrapper over the Yamaha Volume Up code (`0xE51A857A`) to preserve the verified path. Waits for TX completion (`rmt_tx_wait_all_done`, 1000ms timeout).
 - `components/ir_receiver/` — ESP-IDF RMT RX on GPIO23, logs symbols; init present but `ir_receiver_init()` is commented out in `main.cpp`.
 
 ## Actual command flow (today)
@@ -28,7 +28,7 @@ Boot path: `app_main` also sends Receiver VolumeUp through Command Manager after
 - Device IDs (wire): `0=Television, 1=Receiver, 2=SetTopBox`.
 
 ## Known drift / tech debt
-- `IrCommandSink` contains the Yamaha VolumeUp mapping directly (Phase 2 target: device profile + reusable NEC encoder).
+- `IrCommandSink` still contains the Yamaha `Receiver+VolumeUp -> 0xE51A857A` mapping directly (Phase 2 target: device profile/mapping outside sink/driver).
 - `DeviceCommand` missing `PowerToggle` (Phase 2).
 - Frontend has hardcoded activity buttons that POST device commands sequentially; no backend Activity Manager.
 - IR receiver init is commented out in `main.cpp`.
