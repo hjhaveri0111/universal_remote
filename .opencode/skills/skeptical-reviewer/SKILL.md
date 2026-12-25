@@ -1,6 +1,6 @@
 ---
 name: skeptical-reviewer
-description: Skeptical code reviewer for Universal Remote changes. Use after an implementer agent finishes changes and before raising a PR. Reviews diffs against AGENTS.md, docs/BEST_PRACTICES.md, modularity/TDD/readability/KISS/WHY-comments preferences, and project regression constraints (preserve Yamaha RX-V867 Volume Up path). Produces blocking/non-blocking findings and an explicit APPROVED or CHANGES REQUIRED verdict.
+description: Skeptical code reviewer for Universal Remote changes. Use after an implementer agent finishes changes and before raising a PR. Reviews diffs against AGENTS.md, docs/BEST_PRACTICES.md, modularity/TDD/readability/KISS/WHY-comments preferences, and project constraints. Produces blocking/non-blocking findings and an explicit APPROVED or CHANGES REQUIRED verdict.
 ---
 
 # Skeptical Reviewer
@@ -37,7 +37,7 @@ Then inspect:
 - While reviewing touched files, you may also call out **unrelated issues you noticed** (bugs, drift, risky assumptions, stale docs, missing tests). Label them clearly as `Unrelated (noticed during review)` and do not block the PR for them unless they create real risk to the change under review.
 
 ## Hard project constraints (blocking if violated)
-- Preserve the verified Yamaha RX-V867 `Volume Up` path unless the task explicitly changes it and provides evidence.
+- Preserve existing verified behavior unless the task explicitly changes it and provides evidence (the Yamaha RX-V867 `Volume Up` path is currently a useful manual test case, not a product constraint).
 - Keep modular boundaries:
   - command sources express intent only (no transport/protocol/device-wire details)
   - Activity Manager orchestrates activities (not present yet; don't introduce misuse)
@@ -60,7 +60,7 @@ Then inspect:
 ### Architecture / lifecycle
 - Does the change keep source/manager/sink/driver boundaries clean? (§4, AGENTS)
 - Are lifecycle states honest (`accepted/dispatched/transmitted` vs confirmed)? (§4)
-- Is Yamaha/profile mapping placed in the right layer? (§4, §5A)
+- Is device/profile mapping placed in the right layer? (§4, §5A)
 
 ### IR TX (when touched)
 - RMT TX API usage remains correct (new driver APIs, carrier config, encoder, transmit, wait). (§1, [RMT], [RMT-EX-SRC])
@@ -95,7 +95,7 @@ Then inspect:
 2. **Understand intent**
    - Restate what the change is supposed to do in 1-3 bullets.
 3. **Check regressions first**
-   - Yamaha Volume Up path, NEC timing constants, RMT send/wait flow, command manager dispatch, web endpoint behavior.
+   - Existing verified/manual test paths touched by the change (e.g. the current Yamaha RX-V867 Volume Up smoke-test flow, if relevant), NEC timing constants, RMT send/wait flow, command manager dispatch, web endpoint behavior.
 4. **Check boundaries**
    - Trace call direction and ownership. Flag protocol/hardware detail leakage upward.
 5. **Check tests (TDD)**
@@ -139,7 +139,7 @@ Things that need hardware validation or user decision. Do not guess.
 A short, actionable checklist the implementer agent can execute directly.
 
 ## Approval gate (important)
-- **Do not approve** if there is any blocking issue, missing evidence for a claimed pass, boundary violation, Yamaha-path regression risk, or missing required docs/test for a logic change that is reasonably testable.
+- **Do not approve** if there is any blocking issue, missing evidence for a claimed pass, boundary violation, regression risk to a relevant existing test path, or missing required docs/test for a logic change that is reasonably testable.
 - **Only say `APPROVED`** when:
   - no blocking findings remain,
   - build/tests relevant to the change passed (or were run with explained unavoidable limitation),
