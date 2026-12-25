@@ -1,6 +1,6 @@
 # Best Practices for ESP32 Universal Remote (ESP-IDF / ESP32)
 
-*Research updated: 2026-12-23. Project context: ESP32-WROOM-32, ESP-IDF v6.x C++, RMT TX on GPIO4, Wi-Fi STA web UI, planned IR RX learning + ESP-NOW. Verified vertical slice: Web UI `Volume Up` for Yamaha RX-V867 (`Receiver`) transmits IR and the receiver responds.*
+*Research updated: 2026-12-23. Project context: ESP32-WROOM-32, ESP-IDF v6.x C++, RMT TX on GPIO4, Wi-Fi STA web UI, planned IR RX learning + ESP-NOW. Current smoke-test slice: Web UI `Volume Up` for Yamaha RX-V867 (`Receiver`) transmits IR and the receiver responds (manual test path, not a product constraint).*
 
 This document is a **citation-backed implementation knowledge base** for coding agents working on this repository. It prioritizes **Espressif official documentation and examples (ESP-IDF v6.1.1 where available)** and labels every non-trivial claim with either a source marker or an explicit classification:
 
@@ -14,7 +14,7 @@ This document is a **citation-backed implementation knowledge base** for coding 
 1. **Check the marker on each claim.** `[RMT]`, `[NEC]`, etc. map to the exact URL in [Sources](#sources) below. A claim with no marker is explicitly labeled `Inference` or `Project-specific`.
 2. **Do not promote `Inference` into code as fact.** Validate it against hardware, a datasheet, or a logic-analyzer capture before relying on it (`Inference` items are listed in [Citation gaps / needs hardware validation](#citation-gaps--needs-hardware-validation)).
 3. **Use the layer rules in Section 4 and `AGENTS.md` as constraints**, not suggestions: sources express intent, Activity Manager orchestrates, Command Manager validates/dispatches, sinks translate to transport ops, drivers do hardware/protocol I/O.
-4. **Preserve the Yamaha RX-V867 `Volume Up` path** when refactoring. It is the existing regression anchor.
+4. **Use the current Yamaha RX-V867 `Volume Up` smoke-test path as a quick manual regression check when relevant**, but do not treat it as a product constraint or permanent architecture requirement.
 5. **When adding a new claim**, add a consulted URL to Sources and an inline marker, or label it `Inference`/`Project-specific` with rationale. Do not invent citations or claim untested hardware results.
 
 ---
@@ -314,7 +314,7 @@ Recommended layers:
 
 ### Testing/debugging strategies
 **Implementation recommendation:** test at each layer with captured evidence. `[UNITTEST]` `[RMT-EX-SRC]` `[IRREMOTE-ESP]`
-- **Bench bring-up:** known-good NEC transmit (existing Yamaha Volume Up) as regression anchor.
+- **Bench bring-up:** known-good NEC transmit (current Yamaha Volume Up smoke test) as a quick manual check when relevant (not a product constraint).
 - **Logic analyzer / oscilloscope:** capture GPIO4 output and/or LED driver input; verify carrier frequency, duty, mark/space timings, and repeat gaps. `[NEC]` `[RMT-EX-SRC]`
 - **IR receiver dump:** use RMT RX symbol logger (official example prints `{level:duration}` pairs) and compare to expected NEC timings. `[RMT-EX-SRC]`
 - **Loopback tests:** IR LED → TSOP receiver at short distance for TX/RX pipeline validation. `Inference`: practical bench technique; `[ADAFRUIT-IR]` documents the detector test setup.
