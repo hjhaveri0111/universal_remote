@@ -106,7 +106,8 @@ async function runCommand(deviceId, command, deviceName) {
         const status = response.status || "accepted";
 
         setStatus(
-            `${command} ${status} for ${deviceName}.`,
+            `${command} ${status} for ${deviceName}. ` +
+            "Device receipt and execution are not confirmed.",
             "success"
         );
     } catch (error) {
@@ -237,16 +238,22 @@ async function runActivity(commands, activityName) {
     setStatus(`Starting ${activityName}...`);
 
     let acceptedCount = 0;
+    let transmittedCount = 0;
 
     try {
         for (const item of commands) {
-            await sendCommand(item.deviceId, item.command);
+            const responseBody = await sendCommand(item.deviceId, item.command);
             acceptedCount++;
+
+            if (responseBody.status === "transmitted") {
+                transmittedCount++;
+            }
         }
 
         setStatus(
-            `${activityName}: ${acceptedCount} command(s) accepted.`,
-            "success"
+            `${activityName}: ${transmittedCount} of ${acceptedCount} ` +
+            "command(s) transmitted. Device receipt and execution are not confirmed.",
+            transmittedCount === acceptedCount ? "success" : "error"
         );
     } catch (error) {
         console.error("Activity failed:", error);

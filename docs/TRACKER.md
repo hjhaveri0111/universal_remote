@@ -75,7 +75,7 @@ Acceptance: Volume Up/Down/Power Toggle work through same IR sink + protocol pat
 - [ ] Make IR receiver init/configurable when needed (currently commented out).
 - [ ] Reconcile frontend/backend support matrices and status messaging with actual transport behavior.
 - [ ] Add/validate device_manager unit test workflow (`components/device_manager/test/`).
-- [ ] Decide/document what `ESP_OK` means at each API boundary (spec §9).
+- [x] Decide/document what `ESP_OK` means at each API boundary (spec §9, `docs/PROJECT_CONTEXT.md`).
 
 ## Open decisions (see spec §14)
 - [ ] Inter-board comms mechanism (ESP32 #1 <-> #2).

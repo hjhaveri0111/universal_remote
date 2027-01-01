@@ -26,6 +26,7 @@ Boot path: `app_main` also sends Receiver VolumeUp through Command Manager after
 - Command names: `power_on, power_off, volume_up, volume_down, mute, channel_up, channel_down, navigate_up, navigate_down, navigate_left, navigate_right, select, back`.
 - Support matrix is defined in `command_manager_is_supported()` (logical support, not "implemented on hardware"). Hardware implemented: **Receiver VolumeUp only** via `IrCommandSink`.
 - Device IDs (wire): `0=Television, 1=Receiver, 2=SetTopBox`.
+- `ESP_OK` boundaries (spec §9): `ir_transmitter_send_nec()` (and wrappers) = RMT TX done; `ir_transmitter_init()` = channel ready; `ICommandSink::execute()` = transport operation completed (`CommandResultStatus`); `command_manager_execute()` = validated, sink resolved, sink returned `ESP_OK`. None prove the target device acted.
 
 ## Known drift / tech debt
 - `IrCommandSink` still contains the Yamaha `Receiver+VolumeUp -> 0xE51A857A` mapping directly (Phase 2 target: device profile/mapping outside sink/driver).
