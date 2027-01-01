@@ -1,6 +1,6 @@
 ---
 document_type: engineering_specification
-last_updated: 2026-12-22
+last_updated: 2027-01-01
 project: Universal Remote
 source_of_truth: true
 spec_version: 1.1
@@ -696,8 +696,14 @@ received or acted on the signal.
 Future status model may include: - Accepted - Pending - Transmitted -
 Confirmed - Failed
 
-The initial implementation may use `esp_err_t`, but document what
-`ESP_OK` means at each API boundary.
+The initial implementation uses `esp_err_t`; `ESP_OK` means:
+- `ir_transmitter_send_nec()` (and wrappers): RMT transmission completed
+  (`rmt_tx_wait_all_done` succeeded), not device receipt.
+- `ICommandSink::execute()`: the sink's transport operation completed as
+  reported via `CommandResultStatus` (`Transmitted` or `Dispatched`), not
+  device execution.
+- `command_manager_execute()`: request validated, sink resolved, and the
+  sink returned `ESP_OK`.
 
 For activities, a successful activity means all configured steps reached
 their defined success condition. Unless device acknowledgements exist,

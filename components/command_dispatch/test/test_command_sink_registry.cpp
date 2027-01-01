@@ -53,3 +53,19 @@ TEST_CASE("command sink registry replaces existing mapping", "[command_dispatch]
     TEST_ASSERT_EQUAL(ESP_OK, command_sink_register(DeviceId::Receiver, &second));
     TEST_ASSERT_EQUAL_PTR(&second, command_sink_resolve(DeviceId::Receiver));
 }
+
+TEST_CASE("command sink registry rejects null sink and unknown device", "[command_dispatch]")
+{
+    command_sink_registry_clear();
+    FakeSink sink;
+
+    TEST_ASSERT_EQUAL(
+        ESP_ERR_INVALID_ARG,
+        command_sink_register(DeviceId::Receiver, nullptr)
+    );
+    TEST_ASSERT_EQUAL(
+        ESP_ERR_INVALID_ARG,
+        command_sink_register(static_cast<DeviceId>(99), &sink)
+    );
+    TEST_ASSERT_NULL(command_sink_resolve(static_cast<DeviceId>(99)));
+}
